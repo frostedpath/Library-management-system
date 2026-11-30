@@ -1,0 +1,26 @@
+# Compiled binary / build output
+target/
+
+# Package / archive files
+*.jar
+*.war
+*.ear
+
+# SQLite database files
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# IDE and Editor configurations
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+desktop.ini

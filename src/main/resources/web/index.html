@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library Management System</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <div class="app-shell">
+        <header class="topbar">
+            <div>
+                <h1>Library Management System</h1>
+                <p class="subtitle">14-day loan period &middot; Max 3 books per member &middot; &#8377;2/day overdue fine &middot; Auto-saved to CSV</p>
+            </div>
+            <div class="topbar-actions">
+                <button class="btn btn-secondary" id="open-add-book-btn">+ Add Book</button>
+                <button class="btn btn-secondary" id="open-add-member-btn">+ Register Member</button>
+                <button class="btn btn-primary" id="open-borrow-btn">Borrow Book</button>
+            </div>
+        </header>
+
+        <section class="stats-grid" aria-label="Library overview">
+            <button class="stat-card" data-jump-tab="books">
+                <span class="stat-label">Catalog</span>
+                <strong class="stat-value" id="stat-books">0</strong>
+                <span class="stat-meta" id="stat-copies">0 / 0 copies available</span>
+            </button>
+            <button class="stat-card" data-jump-tab="members">
+                <span class="stat-label">Members</span>
+                <strong class="stat-value" id="stat-members">0</strong>
+                <span class="stat-meta">Registered readers</span>
+            </button>
+            <button class="stat-card" data-jump-tab="circulation">
+                <span class="stat-label">Active Borrows</span>
+                <strong class="stat-value" id="stat-active">0</strong>
+                <span class="stat-meta">Currently checked out</span>
+            </button>
+            <button class="stat-card" id="stat-overdue-card" data-jump-tab="overdue">
+                <span class="stat-label">Overdue</span>
+                <strong class="stat-value" id="stat-overdue">0</strong>
+                <span class="stat-meta" id="stat-fines">&#8377;0 accrued fines</span>
+            </button>
+        </section>
+
+        <nav class="tabs" role="tablist" aria-label="Sections">
+            <button class="tab active" data-tab="books" role="tab" aria-selected="true">Books</button>
+            <button class="tab" data-tab="members" role="tab" aria-selected="false">Members</button>
+            <button class="tab" data-tab="circulation" role="tab" aria-selected="false">Borrow &amp; Return</button>
+            <button class="tab" data-tab="overdue" role="tab" aria-selected="false">Overdue Books <span class="tab-badge" id="overdue-badge">0</span></button>
+        </nav>
+
+        <main>
+            <!-- Books Panel -->
+            <section class="panel active" id="panel-books">
+                <div class="toolbar">
+                    <form class="search-form" id="book-search-form">
+                        <select id="search-by" aria-label="Search field">
+                            <option value="all">All Fields</option>
+                            <option value="title">Title</option>
+                            <option value="author">Author</option>
+                            <option value="isbn">ISBN</option>
+                        </select>
+                        <input type="search" id="search-query" placeholder="Search books by title, author, or ISBN...">
+                        <button type="submit" class="btn btn-secondary">Search</button>
+                        <button type="button" class="btn btn-ghost" id="search-reset-btn">Reset</button>
+                    </form>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ISBN</th>
+                                <th>Title</th>
+                                <th>Author</th>
+                                <th>Availability</th>
+                                <th class="col-actions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="books-tbody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Members Panel -->
+            <section class="panel" id="panel-members">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Member ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Joined</th>
+                                <th>Borrowed</th>
+                                <th class="col-actions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="members-tbody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Circulation Panel -->
+            <section class="panel" id="panel-circulation">
+                <div class="card borrow-card">
+                    <h2>Quick Borrow</h2>
+                    <form id="inline-borrow-form" class="inline-form">
+                        <label>
+                            <span>Member</span>
+                            <select id="inline-borrow-member" required></select>
+                        </label>
+                        <label>
+                            <span>Book</span>
+                            <select id="inline-borrow-book" required></select>
+                        </label>
+                        <button type="submit" class="btn btn-primary">Borrow Book</button>
+                    </form>
+                </div>
+
+                <div class="toolbar toolbar-split">
+                    <h2>Active Borrowed Books</h2>
+                    <label class="filter-label">
+                        <span>Filter by member:</span>
+                        <select id="circulation-member-filter">
+                            <option value="">All Members</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Txn ID</th>
+                                <th>Book</th>
+                                <th>Member</th>
+                                <th>Borrowed</th>
+                                <th>Due Date</th>
+                                <th>Status</th>
+                                <th class="col-actions">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="circulation-tbody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Overdue Panel -->
+            <section class="panel" id="panel-overdue">
+                <div class="toolbar toolbar-split">
+                    <h2>Overdue Books</h2>
+                    <span class="muted" id="overdue-as-of"></span>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Txn ID</th>
+                                <th>Book</th>
+                                <th>Member</th>
+                                <th>Borrowed</th>
+                                <th>Due Date</th>
+                                <th>Overdue</th>
+                                <th>Accrued Fine</th>
+                                <th class="col-actions">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="overdue-tbody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Add / Edit Book Modal -->
+    <div class="modal-backdrop" id="book-modal" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="book-modal-title">
+            <div class="modal-header">
+                <h2 id="book-modal-title">Add Book</h2>
+                <button type="button" class="icon-btn" data-close-modal="book-modal" aria-label="Close">&times;</button>
+            </div>
+            <form id="book-form" class="modal-form">
+                <input type="hidden" id="book-mode" value="add">
+                <label>
+                    <span>ISBN</span>
+                    <input type="text" id="book-isbn" placeholder="e.g. 978-0134494166" required>
+                </label>
+                <label>
+                    <span>Title</span>
+                    <input type="text" id="book-title" placeholder="Book title" required>
+                </label>
+                <label>
+                    <span>Author</span>
+                    <input type="text" id="book-author" placeholder="Author name" required>
+                </label>
+                <label>
+                    <span>Total Copies</span>
+                    <input type="number" id="book-copies" min="1" value="1" required>
+                </label>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-close-modal="book-modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="book-submit-btn">Save Book</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Register Member Modal -->
+    <div class="modal-backdrop" id="member-modal" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="member-modal-title">
+            <div class="modal-header">
+                <h2 id="member-modal-title">Register Member</h2>
+                <button type="button" class="icon-btn" data-close-modal="member-modal" aria-label="Close">&times;</button>
+            </div>
+            <form id="member-form" class="modal-form">
+                <label>
+                    <span>Member ID <small class="muted">(optional — auto-generated if blank)</small></span>
+                    <input type="text" id="member-id" placeholder="e.g. M004">
+                </label>
+                <label>
+                    <span>Full Name</span>
+                    <input type="text" id="member-name" placeholder="Reader name" required>
+                </label>
+                <label>
+                    <span>Email</span>
+                    <input type="email" id="member-email" placeholder="reader@example.com" required>
+                </label>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-close-modal="member-modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Register</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Borrow Modal -->
+    <div class="modal-backdrop" id="borrow-modal" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="borrow-modal-title">
+            <div class="modal-header">
+                <h2 id="borrow-modal-title">Borrow Book</h2>
+                <button type="button" class="icon-btn" data-close-modal="borrow-modal" aria-label="Close">&times;</button>
+            </div>
+            <form id="modal-borrow-form" class="modal-form">
+                <label>
+                    <span>Member</span>
+                    <select id="modal-borrow-member" required></select>
+                </label>
+                <label>
+                    <span>Book</span>
+                    <select id="modal-borrow-book" required></select>
+                </label>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-close-modal="borrow-modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Confirm Borrow</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+    <script src="/app.js"></script>
+</body>
+</html>
+
